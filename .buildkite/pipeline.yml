@@ -1,0 +1,29 @@
+# xUnit + Buildkite Test Engine demo pipeline.
+# Runs the suite inside a pinned .NET SDK image so it behaves identically on any
+# agent, and streams results to Test Engine via the Buildkite.TestAnalytics.Xunit
+# collector (an xUnit runner reporter that auto-activates when the token is set).
+#
+# The Test Engine upload token is pulled from a Buildkite cluster secret
+# (XUNIT_ANALYTICS_TOKEN) at job start — never committed, never a plain env var.
+# Secret env names can't start with BUILDKITE, so we re-export it to the name the
+# collector expects (BUILDKITE_ANALYTICS_TOKEN).
+#
+# NOTE the "$$" below: `buildkite-agent pipeline upload` interpolates single "$"
+# variables at UPLOAD time (before the secret exists), which would blank the
+# token. "$$" escapes to a literal "$" so the shell expands it at RUNTIME inside
+# the container, where the secret is present.
+steps:
+  - label: ":dotnet: xUnit → Test Engine"
+    key: "xunit"
+    command: 'export BUILDKITE_ANALYTICS_TOKEN="$$XUNIT_ANALYTICS_TOKEN" && dotnet test'
+    secrets:
+      - XUNIT_ANALYTICS_TOKEN
+    plugins:
+      - docker#v5.13.0:
+          image: "mcr.microsoft.com/dotnet/sdk:8.0"
+          # Pass the CI env (branch/commit/build id) + the secret into the container.
+          propagate-environment: true
+          environment:
+            - "XUNIT_ANALYTICS_TOKEN"
+    agents:
+      queue: "aws"
