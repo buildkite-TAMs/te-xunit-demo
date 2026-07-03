@@ -20,7 +20,7 @@ steps:
       - XUNIT_ANALYTICS_TOKEN
     plugins:
       - docker#v5.13.0:
-          image: "mcr.microsoft.com/dotnet/sdk:8.0"
+          image: "mcr.microsoft.com/dotnet/sdk:9.0"
           # Pass the CI env (branch/commit/build id) + the secret into the container.
           propagate-environment: true
           environment:
